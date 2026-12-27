@@ -1,0 +1,77 @@
+name: 更新 GitHub 镜像直连规则
+
+on:
+  schedule:
+    # 每天北京时间 03:00（UTC 前一天 19:00）
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 拉镜像列表重写规则文件
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys, urllib.request
+          from datetime import datetime, timedelta, timezone
+          from urllib.parse import urlparse
+
+          URL = "https://git.hiwiki.org/data/mirror-speeds.json"
+          PATH = "rules/github-mirrors-direct.list"
+
+          # 拉取失败直接整轮失败，不动旧文件
+          req = urllib.request.Request(URL, headers={"User-Agent": "github-mirrors-direct-updater"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              data = json.load(r)
+
+          domains = set()
+          for m in data.get("mirrors", []):
+              host = urlparse(m.get("base", "")).hostname or (m.get("key") or "").strip().lower()
+              if host and re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}", host):
+                  domains.add(host)
+          domains = sorted(domains)
+          if len(domains) < 10:
+              sys.exit(f"镜像域名只有 {len(domains)} 个，疑似列表异常，不覆盖旧文件")
+
+          new_lines = [f"DOMAIN-SUFFIX,{d},DIRECT" for d in domains]
+          old_lines = []
+          if os.path.exists(PATH):
+              with open(PATH, encoding="utf-8") as f:
+                  old_lines = [l.strip() for l in f if l.startswith("DOMAIN-SUFFIX,")]
+          if old_lines == new_lines:
+              print(f"域名无变化（{len(domains)} 个），不更新")
+              sys.exit(0)
+
+          today = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%Y-%m-%d")
+          header = [
+              "# GitHub 镜像直连规则组",
+              "# 用途：Surge 常开时，SideStore/LiveContainer GitHub镜像下载走直连，不进代理。",
+              "# 来源：git.hiwiki.org 镜像列表 https://git.hiwiki.org/data/mirror-speeds.json（另含应用内置保底镜像）",
+              f"# 更新日期：{today}",
+              "# 引用：RULE-SET,https://raw.githubusercontent.com/vaeann/sub-store-scripts/main/rules/github-mirrors-direct.list,DIRECT",
+              "",
+          ]
+          tmp = PATH + ".tmp"
+          with open(tmp, "w", encoding="utf-8") as f:
+              f.write("\n".join(header + new_lines) + "\n")
+          os.replace(tmp, PATH)
+          print(f"已更新：{len(domains)} 个域名")
+          PY
+
+      - name: 有变化才提交
+        run: |
+          if git diff --quiet -- rules/github-mirrors-direct.list; then
+            echo "规则文件无变化，不提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rules/github-mirrors-direct.list
+          git commit -m "自动更新 GitHub 镜像直连规则"
+          git push
