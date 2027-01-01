@@ -1,7 +1,7 @@
 # GitHub 镜像直连规则组
 # 用途：Surge 常开时，SideStore/LiveContainer GitHub镜像下载走直连，不进代理。
 # 来源：git.hiwiki.org 镜像列表 https://git.hiwiki.org/data/mirror-speeds.json（另含应用内置保底镜像）
-# 更新日期：2026-12-28
+# 更新日期：2027-01-01
 # 引用：RULE-SET,https://raw.githubusercontent.com/vaeann/sub-store-scripts/main/rules/github-mirrors-direct.list,DIRECT
 
 DOMAIN-SUFFIX,777.z321.cc.cd,DIRECT
@@ -42,9 +42,11 @@ DOMAIN-SUFFIX,ghfile.geekertao.top,DIRECT
 DOMAIN-SUFFIX,ghm.078465.xyz,DIRECT
 DOMAIN-SUFFIX,ghp.arslantu.xyz,DIRECT
 DOMAIN-SUFFIX,ghp.keleyaa.com,DIRECT
+DOMAIN-SUFFIX,ghproxy.053000.xyz,DIRECT
 DOMAIN-SUFFIX,ghproxy.1888866.xyz,DIRECT
 DOMAIN-SUFFIX,ghproxy.cxkpro.top,DIRECT
 DOMAIN-SUFFIX,ghproxy.felicity.land,DIRECT
+DOMAIN-SUFFIX,ghproxy.icu,DIRECT
 DOMAIN-SUFFIX,ghproxy.imciel.com,DIRECT
 DOMAIN-SUFFIX,ghproxy.monkeyray.net,DIRECT
 DOMAIN-SUFFIX,ghproxy.net,DIRECT
